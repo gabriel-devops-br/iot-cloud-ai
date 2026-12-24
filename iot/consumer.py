@@ -45,10 +45,16 @@ def process_event(channel, method, properties, body):
         if len(event_id) > 100:
             raise ValueError("event_id excede 100 caracteres")
 
-        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+        if (
+            isinstance(temperature, bool)
+            or not isinstance(temperature, (int, float))
+        ):
             raise ValueError("Temperatura inválida")
 
-        if isinstance(humidity, bool) or not isinstance(humidity, (int, float)):
+        if (
+            isinstance(humidity, bool)
+            or not isinstance(humidity, (int, float))
+        ):
             raise ValueError("Umidade inválida")
 
         if not -50 <= temperature <= 100:
@@ -76,16 +82,22 @@ def process_event(channel, method, properties, body):
         else:
             print(f"Evento duplicado ignorado: {event_id}")
 
-        # Confirma somente depois da transação no banco.
         channel.basic_ack(delivery_tag=method.delivery_tag)
 
     except (ValueError, TypeError, json.JSONDecodeError) as error:
         try:
-            invalid_event = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            invalid_event = {"raw_payload": body.decode("utf-8", errors="replace")}
+            try:
+                invalid_event = json.loads(body)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                invalid_event = {
+                    "raw_payload": body.decode("utf-8", errors="replace")
+                }
 
-        try:
+            if not isinstance(invalid_event, dict):
+                invalid_event = {"payload": invalid_event}
+
+            event_id = invalid_event.get("event_id")
+
             with connect_database() as connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
@@ -94,20 +106,31 @@ def process_event(channel, method, properties, body):
                         (event_id, payload, error_reason)
                         VALUES (%s, %s, %s)
                         """,
-                        (
-                            invalid_event.get("event_id")
-                            if isinstance(invalid_event, dict) else None,
-                            Json(invalid_event),
-                            str(error)
-                        )
+                        (event_id, Json(invalid_event), str(error))
                     )
+
+            dead_letter_message = {
+                "event": invalid_event,
+                "error_reason": str(error)
+            }
+
+            channel.basic_publish(
+                exchange="",
+                routing_key=DLQ,
+                body=json.dumps(dead_letter_message),
+                properties=pika.BasicProperties(
+                    delivery_mode=2,
+                    content_type="application/json"
+                ),
+                mandatory=True
+            )
 
             print(f"Evento inválido enviado para DLQ: {error}")
 
             channel.basic_ack(delivery_tag=method.delivery_tag)
 
         except Exception as dlq_error:
-            print(f"Falha ao registrar evento na DLQ: {dlq_error}")
+            print(f"Falha ao enviar evento para DLQ: {dlq_error}")
             channel.basic_nack(
                 delivery_tag=method.delivery_tag,
                 requeue=True
@@ -137,6 +160,9 @@ def main():
 
     channel.queue_declare(queue=QUEUE, durable=True)
     channel.queue_declare(queue=DLQ, durable=True)
+
+    # Confirma que o RabbitMQ recebeu a publicação.
+    channel.confirm_delivery()
 
     channel.basic_qos(prefetch_count=1)
 
