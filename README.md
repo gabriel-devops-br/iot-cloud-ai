@@ -1,14 +1,16 @@
 # IoT Cloud AI
 
-**Solução tecnológica de monitoramento IoT com processamento de eventos, mensageria e armazenamento de dados.**
+**Solução de monitoramento IoT com processamento de eventos, mensageria, persistência em nuvem e API REST.**
 
 ## Sobre o projeto
 
-O IoT Cloud AI é um projeto desenvolvido para demonstrar a construção de uma solução de Internet das Coisas (IoT), integrando uma API REST, processamento assíncrono de mensagens, banco de dados e infraestrutura baseada em containers.
+O IoT Cloud AI é um projeto desenvolvido como parte dos estudos em DevOps, com o objetivo de demonstrar a construção de uma arquitetura de Internet das Coisas (IoT), integrando API REST, mensageria, processamento assíncrono e banco de dados gerenciado.
 
-A aplicação utiliza um simulador de sensores para gerar eventos, que são enviados ao RabbitMQ e processados por um consumidor Python. Os dados válidos são armazenados no PostgreSQL, enquanto eventos inválidos são encaminhados para uma Dead Letter Queue (DLQ).
+A solução utiliza um simulador de sensores para gerar eventos, que são encaminhados ao RabbitMQ e processados por um consumidor Python.
 
-O projeto também contempla uma arquitetura planejada para evolução e implantação em serviços de computação em nuvem.
+Os eventos válidos são armazenados no PostgreSQL do Neon. Eventos duplicados são ignorados, enquanto mensagens inválidas são encaminhadas para uma Dead Letter Queue (DLQ).
+
+A API REST está publicada no Render e disponibiliza os dados processados.
 
 ## Arquitetura
 
@@ -19,19 +21,23 @@ O projeto também contempla uma arquitetura planejada para evolução e implanta
           RabbitMQ
              |
              v
-       CONSUMIDOR PYTHON
-          /       \
-         /         \
-   Eventos       Eventos
-   válidos       inválidos
-      |              |
-      v              v
-  PostgreSQL       DLQ
-      |
-      v
-   API REST
-      |
-      v
+      CONSUMIDOR PYTHON
+             |
+       +-----+------+
+       |            |
+       v            v
+ Eventos válidos  Eventos inválidos
+       |            |
+       v            v
+   NEON PostgreSQL  DLQ
+       |
+       +----------------+
+       |                |
+       v                v
+    API REST         Dashboard
+    (Render)         Web
+       |
+       v
   Consulta dos dados
 ```
 
@@ -44,23 +50,26 @@ O projeto também contempla uma arquitetura planejada para evolução e implanta
 | Gunicorn | Servidor da aplicação |
 | RabbitMQ 4 | Mensageria |
 | PostgreSQL 16 | Banco de dados |
+| Neon | PostgreSQL gerenciado em nuvem |
 | Docker | Containerização |
-| Docker Compose | Orquestração local |
+| Docker Compose | Orquestração dos serviços |
 | Pytest | Testes automatizados |
 | GitHub Actions | Integração contínua |
-| Google Cloud | Arquitetura planejada para nuvem |
+| Render | Hospedagem da API |
+| Chart.js | Visualização de dados |
 
 ## Funcionalidades
 
 - Simulação de eventos de sensores IoT.
 - Comunicação assíncrona com RabbitMQ.
 - Processamento e validação de mensagens.
-- Identificação de eventos duplicados.
+- Identificação e tratamento de eventos duplicados.
 - Confirmação de mensagens após processamento.
 - Encaminhamento de eventos inválidos para DLQ.
-- Persistência de dados no PostgreSQL.
+- Persistência dos dados no Neon PostgreSQL.
 - API REST para consulta dos resultados.
-- Execução da aplicação em containers Docker.
+- Dashboard web para visualização dos dados.
+- Execução dos serviços em containers Docker.
 - Pipeline de integração contínua com GitHub Actions.
 
 ## Endpoints da API
@@ -85,11 +94,28 @@ O projeto também contempla uma arquitetura planejada para evolução e implanta
 
 ```json
 {
-  "average_humidity": 63.75,
-  "average_temperature": 28.1,
-  "total_events": 8
+  "average_humidity": 66.6667,
+  "average_temperature": 27.9333,
+  "total_events": 3
 }
 ```
+
+*Valores correspondentes a uma execução de demonstração.*
+
+## Implantação em nuvem
+
+O projeto utiliza serviços de nuvem para disponibilização da API e armazenamento dos dados.
+
+- **Render:** hospedagem pública da API Flask.
+- **Neon:** banco de dados PostgreSQL gerenciado.
+- **GitHub Actions:** execução automatizada do pipeline de integração contínua.
+
+A mensageria RabbitMQ e o consumidor Python são executados por meio do Docker Compose no ambiente de desenvolvimento.
+
+### API pública
+
+- Health: https://iot-cloud-ai.onrender.com/health
+- Resumo: https://iot-cloud-ai.onrender.com/summary
 
 ## Como executar o projeto
 
@@ -117,7 +143,9 @@ pip install -r requirements.txt
 
 Crie o arquivo `.env` utilizando `.env.example` como referência.
 
-Configure as credenciais locais do RabbitMQ e PostgreSQL, sem compartilhar senhas no repositório.
+Configure as credenciais do RabbitMQ, PostgreSQL e a variável `DATABASE_URL` para conexão com o Neon.
+
+**Importante:** não compartilhe credenciais e não envie o arquivo `.env` para o GitHub.
 
 ### 5. Iniciar os serviços
 
@@ -125,21 +153,13 @@ Configure as credenciais locais do RabbitMQ e PostgreSQL, sem compartilhar senha
 docker compose up -d --build
 ```
 
-### 6. Executar o consumidor
-
-```bash
-python iot/consumer.py
-```
-
-### 7. Executar o simulador
-
-Em outro terminal:
+### 6. Executar o simulador
 
 ```bash
 python iot/simulator.py
 ```
 
-### 8. Testar a API
+### 7. Testar a API local
 
 ```bash
 curl http://localhost:8080/health
@@ -151,58 +171,28 @@ curl http://localhost:8080/summary
 
 ## Testes e qualidade
 
-O projeto conta com testes automatizados utilizando Pytest e integração contínua pelo GitHub Actions.
+O projeto utiliza Pytest e GitHub Actions para automatizar a validação das alterações.
 
 Foram realizados testes de:
 
 - Disponibilidade da API.
-- Validação de dados.
-- Respostas HTTP 200 e 400.
+- Validação de dados e respostas HTTP 200 e 400.
 - Processamento de eventos.
-- Idempotência.
+- Idempotência de mensagens.
 - Encaminhamento de mensagens inválidas para DLQ.
 - Persistência no PostgreSQL.
 - Execução do container com usuário não-root.
+- Integração contínua com GitHub Actions.
 
-## Arquitetura em nuvem
+## Repositório
 
-A evolução planejada considera serviços do Google Cloud, como:
-
-- Cloud Run para execução de aplicações.
-- Pub/Sub para mensageria gerenciada.
-- Cloud SQL para banco de dados PostgreSQL.
-
-**Status:** arquitetura proposta e não implantada. O desenvolvimento e os testes atuais foram realizados no ambiente local, sem contratação de infraestrutura em nuvem.
-
-## Estrutura do projeto
-
-```text
-iot-cloud-ai/
-├── app/
-├── iot/
-├── ai/
-├── tests/
-├── data/
-├── reports/
-├── .github/
-│   └── workflows/
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── run.py
-├── pytest.ini
-├── .env.example
-└── README.md
-```
+GitHub: https://github.com/gabrielm-cloud/iot-cloud-ai
 
 ## Autor
 
 **Gabriel Marques Santos**
 
 Projeto desenvolvido como parte dos estudos em DevOps, computação em nuvem, automação e Internet das Coisas.
-
-- GitHub: [gabrielm-cloud](https://github.com/gabrielm-cloud)
-- Repositório: [IoT Cloud AI](https://github.com/gabrielm-cloud/iot-cloud-ai)
 
 ---
 
