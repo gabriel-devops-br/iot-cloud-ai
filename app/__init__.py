@@ -1,9 +1,8 @@
-
 import os
 import math
-
 import psycopg2
-from flask import Flask, request, jsonify
+
+from flask import Flask, request, jsonify, render_template
 
 
 def get_db_connection():
@@ -18,6 +17,12 @@ def get_db_connection():
 def create_app():
     app = Flask(__name__)
 
+    # Dashboard principal
+    @app.route("/")
+    def dashboard():
+        return render_template("dashboard.html")
+
+    # Verificação da API
     @app.route("/health", methods=["GET"])
     def health():
         return jsonify({
@@ -26,6 +31,7 @@ def create_app():
             "matricula": "7672"
         }), 200
 
+    # Recebimento e validação de eventos
     @app.route("/events", methods=["POST"])
     def receive_event():
         data = request.get_json(silent=True)
@@ -104,10 +110,12 @@ def create_app():
 
         except psycopg2.Error:
             app.logger.exception("Erro ao acessar PostgreSQL")
+
             return jsonify({
                 "error": "Erro interno ao armazenar evento"
             }), 500
 
+    # Resumo dos dados dos sensores
     @app.route("/summary", methods=["GET"])
     def summary():
         try:
@@ -115,10 +123,9 @@ def create_app():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         """
-                        SELECT
-                            COUNT(*),
-                            COALESCE(AVG(temperature), 0),
-                            COALESCE(AVG(humidity), 0)
+                        SELECT COUNT(*),
+                               COALESCE(AVG(temperature), 0),
+                               COALESCE(AVG(humidity), 0)
                         FROM events
                         """
                     )
@@ -133,6 +140,7 @@ def create_app():
 
         except psycopg2.Error:
             app.logger.exception("Erro ao consultar PostgreSQL")
+
             return jsonify({
                 "error": "Erro ao consultar os eventos"
             }), 500

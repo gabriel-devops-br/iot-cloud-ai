@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Cloud AI | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">◈</span>
+            <div>
+                <h2>IoT Cloud AI</h2>
+                <small>Monitoring Platform</small>
+            </div>
+        </div>
+
+        <nav>
+            <a href="/" class="active">▦ Dashboard</a>
+            <a href="#sensors">◉ Sensores</a>
+            <a href="#history">▤ Histórico</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Sistema operacional
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">MONITORAMENTO IOT</p>
+                <h1>Dashboard</h1>
+                <p class="subtitle">Acompanhe os dados dos seus sensores em tempo real.</p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                API Online
+            </div>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">VISÃO GERAL</p>
+                <h2>Bem-vindo ao IoT Cloud AI</h2>
+                <p>Central de monitoramento e análise de eventos IoT.</p>
+            </div>
+            <div class="welcome-icon">⌁</div>
+        </section>
+
+        <section class="metrics" id="sensors">
+            <article class="metric-card">
+                <div class="metric-heading">
+                    <span>Temperatura média</span>
+                    <span class="metric-icon orange">♨</span>
+                </div>
+                <h2 id="temperature">-- °C</h2>
+                <p>Média dos sensores</p>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-heading">
+                    <span>Umidade média</span>
+                    <span class="metric-icon blue">◌</span>
+                </div>
+                <h2 id="humidity">-- %</h2>
+                <p>Umidade registrada</p>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-heading">
+                    <span>Total de eventos</span>
+                    <span class="metric-icon purple">▤</span>
+                </div>
+                <h2 id="total-events">--</h2>
+                <p>Eventos armazenados</p>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-heading">
+                    <span>Status do sistema</span>
+                    <span class="metric-icon green">✓</span>
+                </div>
+                <h2 class="online-text" id="api-status">Online</h2>
+                <p>Conexão com a API</p>
+            </article>
+        </section>
+
+        <section class="chart-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Monitoramento</h2>
+                    <p>Indicadores médios dos sensores</p>
+                </div>
+                <span class="live-label">
+                    <span class="status-dot"></span>
+                    Atualização automática
+                </span>
+            </div>
+
+            <div class="chart-card">
+                <canvas id="sensorChart"></canvas>
+            </div>
+        </section>
+
+        <section class="history-section" id="history">
+            <div>
+                <h2>Informações do projeto</h2>
+                <p>IoT Cloud AI — Plataforma de monitoramento inteligente.</p>
+            </div>
+            <div class="history-info">
+                <span>Backend: Flask</span>
+                <span>Banco: PostgreSQL</span>
+                <span>Mensageria: RabbitMQ</span>
+            </div>
+        </section>
+
+        <footer>
+            IoT Cloud AI · Projeto acadêmico · Dashboard de monitoramento
+        </footer>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
