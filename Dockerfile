@@ -11,14 +11,16 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copia o código da aplicação
+# Copia os arquivos da aplicação
 COPY app/ ./app/
 COPY run.py .
+COPY iot/ ./iot/
 
 # Cria usuário sem privilégios administrativos
 RUN useradd --create-home appuser \
     && chown -R appuser:appuser /app
 
+# Executa como usuário não-root
 USER appuser
 
 EXPOSE 8080
