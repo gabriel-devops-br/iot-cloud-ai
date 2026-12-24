@@ -1,3 +1,4 @@
+
 import os
 import math
 import psycopg2
@@ -6,6 +7,16 @@ from flask import Flask, request, jsonify, render_template
 
 
 def get_db_connection():
+    # Conexão com Neon no ambiente de produção
+    database_url = os.getenv("DATABASE_URL")
+
+    if database_url:
+        return psycopg2.connect(
+            database_url,
+            sslmode="require"
+        )
+
+    # Conexão com PostgreSQL local via Docker Compose
     return psycopg2.connect(
         host=os.getenv("POSTGRES_HOST", "localhost"),
         database=os.getenv("POSTGRES_DB"),
