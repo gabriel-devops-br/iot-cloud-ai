@@ -18,7 +18,7 @@ def test_health(client):
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json["status"] == "offline" 
+    assert response.json["status"] == "online" 
 
 
 def test_valid_event(client):
