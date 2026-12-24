@@ -24,4 +24,4 @@ USER appuser
 EXPOSE 8080
 
 # Inicia a API com Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "run:app"]
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 2 run:app"]
